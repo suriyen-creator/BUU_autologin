@@ -51,10 +51,27 @@ if ($Setup) {
         $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"{0}`"" -f $PSCommandPath)
         $tLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
         $tLoop  = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
-        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
         $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($tLogon, $tLoop) -Settings $settings -Principal $principal -Force | Out-Null
-        Write-Ok "Scheduled task '$TaskName' registered (runs silently at logon + every 5 min)"
+
+        $registeredWithNetEvent = $false
+        try {
+            $tClass = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler
+            $tNet = New-CimInstance -CimClass $tClass -ClientOnly
+            $tNet.Enabled = $true
+            $tNet.Delay = "PT3S"
+            $tNet.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational"><Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000)]]</Select></Query></QueryList>'
+            Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($tLogon, $tLoop, $tNet) -Settings $settings -Principal $principal -Force | Out-Null
+            $registeredWithNetEvent = $true
+        } catch {
+            Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($tLogon, $tLoop) -Settings $settings -Principal $principal -Force | Out-Null
+        }
+
+        if ($registeredWithNetEvent) {
+            Write-Ok "Scheduled task '$TaskName' registered (runs silently at logon, on network connect, + every 5 min)"
+        } else {
+            Write-Ok "Scheduled task '$TaskName' registered (runs silently at logon + every 5 min; network-connect event trigger unavailable)"
+        }
     } catch {
         Write-Warn2 "Could not register scheduled task: $($_.Exception.Message)"
         Write-Host "  You can still run 2_LOGIN_now.cmd anytime."

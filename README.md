@@ -15,7 +15,10 @@
 1. ดาวน์โหลดหรือ Clone โปรเจกต์นี้ลงในเครื่อง Windows
 2. ดับเบิลคลิกไฟล์ `1_SETUP_autologin.cmd`
 3. กรอก **BUU Username** และ **BUU Password**
-4. สคริปต์จะบันทึกข้อมูลแบบเข้ารหัสด้วย Windows DPAPI ลงใน `portal_cred.xml` (ถอดรหัสได้เฉพาะผู้ใช้และเครื่องนั้นเท่านั้น) และสร้าง Scheduled Task ชื่อ `BUU-Portal-AutoLogin` เพื่อทำงานอัตโนมัติเมื่อ Logon และทุก ๆ 5 นาที
+4. สคริปต์จะบันทึกข้อมูลแบบเข้ารหัสด้วย Windows DPAPI ลงใน `portal_cred.xml` (ถอดรหัสได้เฉพาะผู้ใช้และเครื่องนั้นเท่านั้น) และสร้าง Scheduled Task ชื่อ `BUU-Portal-AutoLogin` เพื่อทำงานอัตโนมัติเมื่อ:
+   - เข้าสู่ระบบ Windows (Logon)
+   - เชื่อมต่อเครือข่าย / Wi-Fi ใหม่ (`Microsoft-Windows-NetworkProfile/Operational` Event ID `10000` หน่วง 3 วินาทีหลังเชื่อมต่อ)
+   - ทุก ๆ 5 นาที (สำรองกรณีเชื่อมต่อค้างหรือหลุดระหว่างใช้งาน)
 
 > **หมายเหตุ:** หากสร้าง Scheduled Task ไม่สำเร็จ ยังสามารถใช้งานการล็อกอินด้วยตนเองผ่าน `2_LOGIN_now.cmd` ได้ตลอดเวลา
 
